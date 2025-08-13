@@ -1,0 +1,93 @@
+{
+  "name": "Twitter Motivation Engagement",
+  "nodes": [
+    {
+      "id": "scheduledTrigger2",
+      "type": "schedule",
+      "name": "Every 30 Minutes Trigger",
+      "schedule": "*/30 * * * *",
+      "enabled": true
+    },
+    {
+      "id": "twitterSearch",
+      "type": "twitter",
+      "name": "Search #motivation Tweets",
+      "action": "search",
+      "query": "#motivation -filter:retweets lang:en",
+      "count": 5,
+      "resultType": "recent"
+    },
+    {
+      "id": "likeAction",
+      "type": "twitter",
+      "name": "Like Tweet",
+      "action": "like",
+      "account": "your_twitter_handle"
+    },
+    {
+      "id": "retweetAction",
+      "type": "twitter",
+      "name": "Retweet",
+      "action": "retweet",
+      "account": "your_twitter_handle"
+    },
+    {
+      "id": "openAIReply",
+      "type": "openAI",
+      "name": "Generate Reply",
+      "model": "gpt-3.5-turbo",
+      "prompt": "Generate a friendly, supportive reply to this motivational tweet. Keep it under 280 characters. The tweet to reply to is: {{twitterSearch.tweets[0].text}}",
+      "temperature": 0.6,
+      "maxTokens": 60
+    },
+    {
+      "id": "replyAction",
+      "type": "twitter",
+      "name": "Post Reply",
+      "action": "reply",
+      "account": "your_twitter_handle"
+    }
+  ],
+  "connections": [
+    {
+      "source": "scheduledTrigger2",
+      "target": "twitterSearch"
+    },
+    {
+      "source": "twitterSearch",
+      "target": "likeAction",
+      "dataMapping": {
+        "twitterSearch.tweets[0].id": "likeAction.tweetId"
+      }
+    },
+    {
+      "source": "twitterSearch",
+      "target": "retweetAction",
+      "dataMapping": {
+        "twitterSearch.tweets[0].id": "retweetAction.tweetId"
+      }
+    },
+    {
+      "source": "twitterSearch",
+      "target": "openAIReply",
+      "dataMapping": {
+        "twitterSearch.tweets[0].text": "openAIReply.variables.tweetText"
+      }
+    },
+    {
+      "source": "openAIReply",
+      "target": "replyAction",
+      "dataMapping": {
+        "openAIReply.output.text": "replyAction.text",
+        "twitterSearch.tweets[0].id": "replyAction.inReplyToTweetId"
+      }
+    }
+  ],
+  "settings": {
+    "rateLimiting": {
+      "likesPerHour": 30,
+      "retweetsPerHour": 20,
+      "repliesPerHour": 15
+    }
+  }
+}
